@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knapsack Budget Optimizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════
+       RESET & BASE
+    ════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #123C3A;
+      --panel:     #0B2E2B;
+      --text:      #E6C7A8;
+      --accent:    #F2E3D5;
+      --muted:     #7fa89e;
+      --border:    #1e5250;
+      --highlight: #1d4f4c;
+      --danger:    #c0735a;
+      --radius:    6px;
+      --shadow:    0 2px 12px rgba(0,0,0,0.28);
+      --font-body: 'EB Garamond', Georgia, serif;
+      --font-mono: 'DM Mono', 'Courier New', monospace;
+    }
+
+    html { font-size: 17px; scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.07);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--accent);
+    }
+
+    /* ═══════════════════════════════════════════════
+       LAYOUT
+    ════════════════════════════════════════════════ */
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* ═══════════════════════════════════════════════
+       HEADER
+    ════════════════════════════════════════════════ */
+    .site-header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 1.25rem 2rem;
+      text-align: center;
+    }
+
+    .header-inner { max-width: 760px; margin: 0 auto; }
+
+    .header-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 12px;
+      margin-bottom: 1rem;
+    }
+
+    .site-title {
+      font-size: 2rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      line-height: 1.2;
+    }
+
+    .site-subtitle {
+      font-size: 1rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ═══════════════════════════════════════════════
+       CARDS
+    ════════════════════════════════════════════════ */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-label {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-title {
+      font-size: 1.22rem;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.55;
+    }
+
+    /* ═══════════════════════════════════════════════
+       INPUTS
+    ════════════════════════════════════════════════ */
+    .input-group { display: flex; flex-direction: column; gap: 0.3rem; }
+
+    .input-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .text-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      padding: 0.55rem 0.85rem;
+      outline: none;
+      transition: border-color 0.18s;
+      width: 100%;
+    }
+
+    .text-input:focus { border-color: var(--muted); }
+    .text-input::placeholder { color: #3d6360; }
+    .text-input[type="number"] { -moz-appearance: textfield; }
+    .text-input[type="number"]::-webkit-inner-spin-button,
+    .text-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .budget-input-row { max-width: 260px; }
+
+    /* ═══════════════════════════════════════════════
+       ITEMS TABLE
+    ════════════════════════════════════════════════ */
+    .items-table {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .items-header {
+      display: grid;
+      grid-template-columns: 1fr 110px 110px 44px;
+      background: var(--bg);
+      padding: 0.5rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .items-header span {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 110px 44px;
+      align-items: center;
+      padding: 0.42rem 0.85rem;
+      border-bottom: 1px solid rgba(30,82,80,0.4);
+      transition: background 0.15s, opacity 0.18s, transform 0.18s;
+      animation: rowSlide 0.2s ease;
+    }
+
+    .item-row:last-child { border-bottom: none; }
+    .item-row:hover { background: rgba(255,255,255,0.025); }
+
+    @keyframes rowSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-row input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      padding: 0.28rem 0.35rem;
+      outline: none;
+      width: 100%;
+      border-radius: 3px;
+      transition: background 0.15s;
+    }
+
+    .item-row input:focus { background: rgba(255,255,255,0.05); }
+    .item-row input::placeholder { color: #3a6360; }
+    .item-row input[type="number"] { -moz-appearance: textfield; }
+    .item-row input[type="number"]::-webkit-inner-spin-button,
+    .item-row input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      padding: 4px 8px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .remove-btn:hover { color: var(--danger); background: rgba(192,115,90,0.1); }
+
+    /* ═══════════════════════════════════════════════
+       BUTTONS
+    ════════════════════════════════════════════════ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      padding: 0.6rem 1.25rem;
+      text-transform: uppercase;
+      transition: background 0.18s, color 0.18s, border-color 0.18s;
+    }
+
+    .btn-primary { background: var(--accent); color: var(--panel); font-weight: 500; }
+    .btn-primary:hover { background: #e4d1bf; }
+
+    .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-secondary:hover { border-color: var(--muted); color: var(--accent); }
+
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); }
+
+    .btn-icon { font-size: 1rem; line-height: 1; }
+
+    .action-row { display: flex; gap: 0.75rem; align-items: center; }
+
+    /* ═══════════════════════════════════════════════
+       RESULTS
+    ════════════════════════════════════════════════ */
+    .results-card { animation: fadeIn 0.35s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Summary grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-item {
+      background: var(--bg);
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .summary-item.highlight { background: var(--highlight); }
+
+    .summary-label {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .summary-value {
+      font-family: var(--font-mono);
+      font-size: 1.28rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Budget bar */
+    .budget-bar-wrapper { margin-bottom: 1.5rem; }
+
+    .budget-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+    }
+
+    .budget-bar-track {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      height: 7px;
+      overflow: hidden;
+    }
+
+    .budget-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 20px;
+      width: 0%;
+      transition: width 0.65s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* Selected items */
+    .section-subheading {
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 0.7rem;
+      font-style: italic;
+    }
+
+    .selected-items-wrapper { margin-bottom: 1.5rem; }
+
+    .selected-items-list { list-style: none; display: flex; flex-direction: column; gap: 0.42rem; }
+
+    .selected-items-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.52rem 0.9rem;
+      font-size: 0.92rem;
+    }
+
+    .item-chip-name { color: var(--accent); }
+
+    .item-chip-meta {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      gap: 1rem;
+    }
+
+    /* Explanation */
+    .explain-block {
+      background: rgba(255,255,255,0.03);
+      border-left: 2px solid var(--border);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .explain-text { font-size: 0.91rem; color: var(--muted); line-height: 1.7; }
+
+    /* DP Table */
+    .dp-section { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+
+    .dp-toggle-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.48rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: color 0.15s, border-color 0.15s;
+      margin-bottom: 0.75rem;
+    }
+
+    .dp-toggle-btn:hover { color: var(--accent); border-color: var(--muted); }
+
+    .dp-arrow { transition: transform 0.2s; display: inline-block; }
+    .dp-toggle-btn[aria-expanded="true"] .dp-arrow { transform: rotate(180deg); }
+
+    .dp-desc { font-size: 0.87rem; color: var(--muted); margin-bottom: 0.85rem; font-style: italic; }
+
+    .dp-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .dp-table { border-collapse: collapse; font-family: var(--font-mono); font-size: 0.7rem; min-width: 100%; }
+
+    .dp-table th, .dp-table td {
+      border: 1px solid rgba(30,82,80,0.5);
+      padding: 5px 10px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .dp-table th { background: var(--bg); color: var(--muted); letter-spacing: 0.05em; }
+    .dp-table td { color: var(--text); }
+    .dp-table td.dp-selected { background: var(--highlight); color: var(--accent); font-weight: 500; }
+    .dp-table td.dp-zero { color: #2e6560; }
+
+    /* ═══════════════════════════════════════════════
+       FOOTER
+    ════════════════════════════════════════════════ */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 1rem 1.25rem;
+      text-align: center;
+    }
+
+    .footer-inner {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-dot { color: var(--border); }
+
+    /* ═══════════════════════════════════════════════
+       UTILITY
+    ════════════════════════════════════════════════ */
+    .hidden { display: none !important; }
+
+    /* ═══════════════════════════════════════════════
+       RESPONSIVE
+    ════════════════════════════════════════════════ */
+    @media (max-width: 540px) {
+      .site-title { font-size: 1.5rem; }
+
+      .items-header,
+      .item-row { grid-template-columns: 1fr 78px 78px 36px; }
+
+      .summary-grid { grid-template-columns: 1fr; }
+
+      .action-row { flex-direction: column; align-items: stretch; }
+      .action-row .btn { justify-content: center; }
+
+      .budget-input-row { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-badge">DP · 0/1 Knapsack</div>
+      <h1 class="site-title">Knapsack Budget Optimizer</h1>
+      <p class="site-subtitle">Maximize value within your budget using dynamic programming</p>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ════════════ STEP 1: BUDGET ════════════ -->
+    <section class="card">
+      <div class="card-label">Step 1</div>
+      <h2 class="card-title">Set Your Budget</h2>
+      <div class="budget-input-row">
+        <div class="input-group">
+          <label for="budget-input" class="input-label">Total Budget (₹)</label>
+          <input type="number" id="budget-input" class="text-input" placeholder="e.g. 1000" min="1" value="1000" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════ STEP 2: ITEMS ════════════ -->
+    <section class="card">
+      <div class="card-label">Step 2</div>
+      <h2 class="card-title">Add Items</h2>
+      <p class="card-desc">List items you're considering. Assign each a cost and a value (utility / importance score).</p>
+
+      <div class="items-table">
+        <div class="items-header">
+          <span>Item Name</span>
+          <span>Cost (₹)</span>
+          <span>Value</span>
+          <span></span>
+        </div>
+        <div id="items-list"></div>
+      </div>
+
+      <button class="btn btn-secondary" id="add-item-btn">
+        <span class="btn-icon">+</span> Add Item
+      </button>
+    </section>
+
+    <!-- ════════════ ACTION ════════════ -->
+    <div class="action-row">
+      <button class="btn btn-primary" id="optimize-btn">Optimize Selection</button>
+      <button class="btn btn-ghost"   id="reset-btn">Reset</button>
+    </div>
+
+    <!-- ════════════ RESULTS ════════════ -->
+    <section class="card results-card hidden" id="results-section">
+      <div class="card-label">Result</div>
+      <h2 class="card-title">Optimal Selection</h2>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <span class="summary-label">Budget</span>
+          <span class="summary-value" id="res-budget">—</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Cost Used</span>
+          <span class="summary-value" id="res-cost">—</span>
+        </div>
+        <div class="summary-item highlight">
+          <span class="summary-label">Total Value</span>
+          <span class="summary-value" id="res-value">—</span>
+        </div>
+      </div>
+
+      <div class="budget-bar-wrapper">
+        <div class="budget-bar-labels">
+          <span>Budget Used</span>
+          <span id="bar-percent">0%</span>
+        </div>
+        <div class="budget-bar-track">
+          <div class="budget-bar-fill" id="budget-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="selected-items-wrapper">
+        <h3 class="section-subheading">Selected Items</h3>
+        <ul class="selected-items-list" id="selected-items-list"></ul>
+      </div>
+
+      <div class="explain-block">
+        <h3 class="section-subheading">Explanation</h3>
+        <p class="explain-text" id="explain-text"></p>
+      </div>
+
+      <div class="dp-section">
+        <button class="dp-toggle-btn" id="dp-toggle-btn" aria-expanded="false">
+          <span id="dp-btn-label">Show DP Table</span>
+          <span class="dp-arrow">▾</span>
+        </button>
+        <div class="hidden" id="dp-table-wrapper">
+          <p class="dp-desc">
+            Each cell <code>dp[i][w]</code> is the max value using the first <em>i</em> items
+            with capacity <em>w</em>. The highlighted cell is the final answer.
+          </p>
+          <div class="dp-scroll">
+            <table class="dp-table" id="dp-table"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Knapsack Budget Optimizer</span>
+      <span class="footer-dot">·</span>
+      <span>0/1 Knapsack · Dynamic Programming · O(n·W)</span>
+    </div>
+  </footer>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════════
+       Knapsack Budget Optimizer — JavaScript
+       Algorithm: 0/1 Knapsack using Dynamic Programming
+       Time  complexity: O(n × W)
+       Space complexity: O(n × W)
+    ═══════════════════════════════════════════════════════════════ */
+    'use strict';
+
+    // ── DOM refs ──────────────────────────────────────────────────
+    const budgetInput    = document.getElementById('budget-input');
+    const itemsList      = document.getElementById('items-list');
+    const addItemBtn     = document.getElementById('add-item-btn');
+    const optimizeBtn    = document.getElementById('optimize-btn');
+    const resetBtn       = document.getElementById('reset-btn');
+    const resultsSection = document.getElementById('results-section');
+    const resBudget      = document.getElementById('res-budget');
+    const resCost        = document.getElementById('res-cost');
+    const resValue       = document.getElementById('res-value');
+    const budgetBarFill  = document.getElementById('budget-bar-fill');
+    const barPercent     = document.getElementById('bar-percent');
+    const selectedList   = document.getElementById('selected-items-list');
+    const explainText    = document.getElementById('explain-text');
+    const dpToggleBtn    = document.getElementById('dp-toggle-btn');
+    const dpTableWrapper = document.getElementById('dp-table-wrapper');
+    const dpBtnLabel     = document.getElementById('dp-btn-label');
+    const dpTableEl      = document.getElementById('dp-table');
+
+    let itemCounter = 0;
+
+    // ── Default sample items ──────────────────────────────────────
+    const defaultItems = [
+      { name: 'Laptop Stand',            cost: 320, value: 7 },
+      { name: 'Noise-Cancel Headphones', cost: 280, value: 9 },
+      { name: 'Mechanical Keyboard',     cost: 180, value: 8 },
+      { name: 'USB-C Hub',               cost:  90, value: 6 },
+      { name: 'Webcam HD',               cost: 130, value: 7 },
+      { name: 'Desk Lamp',               cost:  75, value: 5 },
+      { name: 'Monitor Arm',             cost: 220, value: 8 },
+    ];
+
+    // ── Init ──────────────────────────────────────────────────────
+    defaultItems.forEach(it => addItemRow(it.name, it.cost, it.value));
+
+    // ── Add row ───────────────────────────────────────────────────
+    function addItemRow(name = '', cost = '', value = '') {
+      const id  = ++itemCounter;
+      const row = document.createElement('div');
+      row.classList.add('item-row');
+      row.dataset.id = id;
+      row.innerHTML = `
+        <input type="text"   class="item-name"  placeholder="e.g. Textbook" value="${escHtml(String(name))}" />
+        <input type="number" class="item-cost"  placeholder="0" min="0" value="${cost}" />
+        <input type="number" class="item-value" placeholder="0" min="0" value="${value}" />
+        <button class="remove-btn" title="Remove" aria-label="Remove item">✕</button>
+      `;
+      row.querySelector('.remove-btn').addEventListener('click', () => {
+        row.style.opacity   = '0';
+        row.style.transform = 'translateY(-4px)';
+        setTimeout(() => row.remove(), 180);
+      });
+      itemsList.appendChild(row);
+    }
+
+    // ── Read rows ─────────────────────────────────────────────────
+    function readItems() {
+      return [...itemsList.querySelectorAll('.item-row')].reduce((acc, row) => {
+        const name  = row.querySelector('.item-name').value.trim() || 'Unnamed';
+        const cost  = parseInt(row.querySelector('.item-cost').value, 10);
+        const value = parseInt(row.querySelector('.item-value').value, 10);
+        if (!isNaN(cost) && !isNaN(value) && cost > 0 && value >= 0) {
+          acc.push({ name, cost, value });
+        }
+        return acc;
+      }, []);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       CORE: 0/1 Knapsack — Dynamic Programming
+       ─────────────────────────────────────────────────────────────
+       dp[i][w] = max value using first i items, budget w
+       Recurrence:
+         if cost[i] > w → dp[i][w] = dp[i-1][w]          (skip)
+         else           → dp[i][w] = max(
+                            dp[i-1][w],                    (skip)
+                            dp[i-1][w - cost[i]] + val[i]  (take)
+                          )
+       Backtrack from dp[n][W] to find which items were chosen.
+    ═══════════════════════════════════════════════════════════════ */
+    function knapsack(items, W) {
+      const n = items.length;
+
+      // Build (n+1) × (W+1) table, all zeros
+      const dp = Array.from({ length: n + 1 }, () => new Array(W + 1).fill(0));
+
+      for (let i = 1; i <= n; i++) {
+        const { cost, value } = items[i - 1];
+        for (let w = 0; w <= W; w++) {
+          dp[i][w] = dp[i - 1][w];                             // Option A: skip
+          if (cost <= w) {
+            const withItem = dp[i - 1][w - cost] + value;
+            if (withItem > dp[i][w]) dp[i][w] = withItem;     // Option B: take
+          }
+        }
+      }
+
+      // Backtrack to find selected items
+      const selected = [];
+      let w = W;
+      for (let i = n; i >= 1; i--) {
+        if (dp[i][w] !== dp[i - 1][w]) {           // item i was included
+          selected.push(items[i - 1]);
+          w -= items[i - 1].cost;
+        }
+      }
+
+      return { maxValue: dp[n][W], selected: selected.reverse(), dp };
+    }
+
+    // ── Run & render ──────────────────────────────────────────────
+    function optimise() {
+      const budget = parseInt(budgetInput.value, 10);
+      if (isNaN(budget) || budget <= 0) { shake(budgetInput); return; }
+
+      const items = readItems();
+      if (items.length === 0) {
+        alert('Please add at least one valid item (cost > 0).');
+        return;
+      }
+
+      const { maxValue, selected, dp } = knapsack(items, budget);
+      const totalCost = selected.reduce((s, it) => s + it.cost, 0);
+      const pct       = Math.round((totalCost / budget) * 100);
+
+      // Summary
+      resBudget.textContent = `₹${budget}`;
+      resCost.textContent   = `₹${totalCost}`;
+      resValue.textContent  = `${maxValue} pts`;
+
+      // Bar (rAF so transition fires after reveal)
+      resultsSection.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        budgetBarFill.style.width = `${Math.min(pct, 100)}%`;
+        barPercent.textContent    = `${pct}%`;
+      });
+
+      // Selected items
+      selectedList.innerHTML = '';
+      if (selected.length === 0) {
+        selectedList.innerHTML = '<li style="color:var(--muted);font-style:italic;padding:0.5rem 0">No items fit within the budget.</li>';
+      } else {
+        selected.forEach(it => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span class="item-chip-name">${escHtml(it.name)}</span>
+            <span class="item-chip-meta">
+              <span>₹${it.cost}</span>
+              <span>${it.value} pts</span>
+            </span>`;
+          selectedList.appendChild(li);
+        });
+      }
+
+      // Explanation
+      explainText.textContent = buildExplanation(items, budget, selected, maxValue, totalCost, pct);
+
+      // DP table (pre-render, shown on toggle)
+      renderDpTable(dp, items, budget);
+
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ── Plain-English explanation ─────────────────────────────────
+    function buildExplanation(items, budget, selected, maxValue, totalCost, pct) {
+      if (selected.length === 0) {
+        return `With a budget of ₹${budget}, none of the ${items.length} item(s) could be included — their costs exceed the budget. Try raising the budget or adding cheaper items.`;
+      }
+      const names    = selected.map(i => i.name).join(', ');
+      const skipped  = items.length - selected.length;
+      const leftover = budget - totalCost;
+      let t = `Out of ${items.length} candidate item(s), the algorithm selected ${selected.length} — ${names} — achieving ${maxValue} points at a cost of ₹${totalCost} (${pct}% of budget).`;
+      if (leftover > 0) t += ` ₹${leftover} of budget remains unused.`;
+      if (skipped > 0)  t += ` ${skipped} item(s) were excluded because including them would either exceed the budget or reduce total value.`;
+      t += ` The DP table guarantees this is the globally optimal selection — not a greedy guess.`;
+      return t;
+    }
+
+    // ── Render DP table ───────────────────────────────────────────
+    function renderDpTable(dp, items, W) {
+      const n    = items.length;
+      const maxW = Math.min(W, 60);   // cap columns to avoid layout overflow
+      dpTableEl.innerHTML = '';
+
+      // Header
+      const thead = dpTableEl.createTHead();
+      const htr   = thead.insertRow();
+      addCell(htr, 'th', 'Item \\ Cap');
+      for (let w = 0; w <= maxW; w++) addCell(htr, 'th', w);
+      if (maxW < W) addCell(htr, 'th', `…${W}`);
+
+      // Body
+      const tbody = dpTableEl.createTBody();
+
+      // Row 0: base case (all zeros)
+      const r0 = tbody.insertRow();
+      addCell(r0, 'td', '—');
+      for (let w = 0; w <= maxW; w++) { const td = addCell(r0, 'td', 0); td.classList.add('dp-zero'); }
+      if (maxW < W) { const td = addCell(r0, 'td', 0); td.classList.add('dp-zero'); }
+
+      for (let i = 1; i <= n; i++) {
+        const tr = tbody.insertRow();
+        addCell(tr, 'td', items[i - 1].name);
+        for (let w = 0; w <= maxW; w++) {
+          const v  = dp[i][w];
+          const td = addCell(tr, 'td', v);
+          if (v === 0) td.classList.add('dp-zero');
+          if (i === n && w === maxW) td.classList.add('dp-selected');
+        }
+        if (maxW < W) {
+          const td = addCell(tr, 'td', dp[i][W]);
+          if (i === n) td.classList.add('dp-selected');
+        }
+      }
+    }
+
+    function addCell(row, tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      row.appendChild(el);
+      return el;
+    }
+
+    // ── DP toggle ─────────────────────────────────────────────────
+    dpToggleBtn.addEventListener('click', () => {
+      const open = dpToggleBtn.getAttribute('aria-expanded') === 'true';
+      dpToggleBtn.setAttribute('aria-expanded', String(!open));
+      dpTableWrapper.classList.toggle('hidden', open);
+      dpBtnLabel.textContent = open ? 'Show DP Table' : 'Hide DP Table';
+    });
+
+    // ── Event listeners ───────────────────────────────────────────
+    addItemBtn.addEventListener('click', () => addItemRow());
+    optimizeBtn.addEventListener('click', optimise);
+
+    resetBtn.addEventListener('click', () => {
+      itemsList.innerHTML = '';
+      itemCounter = 0;
+      defaultItems.forEach(it => addItemRow(it.name, it.cost, it.value));
+      budgetInput.value = 1000;
+      resultsSection.classList.add('hidden');
+      budgetBarFill.style.width = '0%';
+      dpToggleBtn.setAttribute('aria-expanded', 'false');
+      dpTableWrapper.classList.add('hidden');
+      dpBtnLabel.textContent = 'Show DP Table';
+    });
+
+    // ── Shake animation for invalid input ─────────────────────────
+    function shake(el) {
+      const moves = [6, -6, 4, -4, 0];
+      let i = 0;
+      el.style.transition = 'transform 0.07s';
+      const step = () => {
+        if (i >= moves.length) { el.style.transform = ''; return; }
+        el.style.transform = `translateX(${moves[i++]}px)`;
+        setTimeout(step, 70);
+      };
+      step();
+      el.focus();
+    }
+
+    // ── XSS guard ─────────────────────────────────────────────────
+    function escHtml(s) {
+      return s.replace(/[&<>"']/g, c =>
+        ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+  </script>
+</body>
+</html>
